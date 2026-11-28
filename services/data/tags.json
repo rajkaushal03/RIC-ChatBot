@@ -1,0 +1,30 @@
+{
+  "models": [
+    {
+      "name": "llama3.2:latest",
+      "model": "llama3.2:latest",
+      "modified_at": "2026-01-01T00:00:00Z",
+      "size": 2000000000,
+      "digest": "mock-llama3.2-digest",
+      "details": {
+        "format": "gguf",
+        "family": "llama",
+        "parameter_size": "3B",
+        "quantization_level": "Q4_0"
+      }
+    },
+    {
+      "name": "nomic-embed-text:latest",
+      "model": "nomic-embed-text:latest",
+      "modified_at": "2026-01-01T00:00:00Z",
+      "size": 274000000,
+      "digest": "mock-nomic-embed-digest",
+      "details": {
+        "format": "gguf",
+        "family": "nomic-bert",
+        "parameter_size": "137M",
+        "quantization_level": "F16"
+      }
+    }
+  ]
+}

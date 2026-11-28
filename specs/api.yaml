@@ -1,0 +1,435 @@
+openapi: 3.0.0
+
+info:
+  title: Non-RT RIC Documentation Copilot API
+  version: 1.0.0
+
+servers:
+  - url: /api/v1
+
+tags:
+  - name: System
+  - name: Chat
+  - name: Documents
+  - name: Ollama Mock
+
+paths:
+  /health:
+    get:
+      operationId: GetHealth
+      tags:
+        - System
+      summary: Health Check
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /info:
+    get:
+      operationId: GetInfo
+      tags:
+        - System
+      summary: Application Information
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemInfo"
+
+  /chat:
+    post:
+      operationId: PostChat
+      tags:
+        - Chat
+      summary: Ask Documentation Question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /documents:
+    get:
+      operationId: GetDocuments
+      tags:
+        - Documents
+      summary: List Documents
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /documents/upload:
+    post:
+      operationId: PostDocumentsUpload
+      tags:
+        - Documents
+      summary: Upload Document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResponse"
+
+  /documents/reindex:
+    post:
+      operationId: PostDocumentsReindex
+      tags:
+        - Documents
+      summary: Rebuild Index
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReindexResponse"
+
+  /ollama/api/generate:
+    post:
+      operationId: PostOllamaGenerate
+      tags:
+        - Ollama Mock
+      summary: Mock Ollama Generate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OllamaGenerateRequest"
+      responses:
+        "200":
+          description: Mock generation response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaGenerateResponse"
+
+  /ollama/api/chat:
+    post:
+      operationId: PostOllamaChat
+      tags:
+        - Ollama Mock
+      summary: Mock Ollama Chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OllamaChatRequest"
+      responses:
+        "200":
+          description: Mock chat response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaChatResponse"
+
+  /ollama/api/embed:
+    post:
+      operationId: PostOllamaEmbed
+      tags:
+        - Ollama Mock
+      summary: Mock Ollama Embeddings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OllamaEmbedRequest"
+      responses:
+        "200":
+          description: Mock embedding response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaEmbedResponse"
+
+  /ollama/api/tags:
+    get:
+      operationId: GetOllamaTags
+      tags:
+        - Ollama Mock
+      summary: Mock Ollama Model List
+      responses:
+        "200":
+          description: Mock model list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaTagsResponse"
+
+  /ollama/api/version:
+    get:
+      operationId: GetOllamaVersion
+      tags:
+        - Ollama Mock
+      summary: Mock Ollama Version
+      responses:
+        "200":
+          description: Mock version response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OllamaVersionResponse"
+
+components:
+  schemas:
+
+    ChatRequest:
+      type: object
+      required:
+        - question
+      properties:
+        question:
+          type: string
+        maxSources:
+          type: integer
+          default: 3
+
+    ChatResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"
+        responseTimeMs:
+          type: integer
+
+    Source:
+      type: object
+      properties:
+        document:
+          type: string
+        page:
+          type: integer
+        relevanceScore:
+          type: number
+          format: double
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        ollama:
+          type: string
+        vectorStore:
+          type: string
+
+    SystemInfo:
+      type: object
+      properties:
+        application:
+          type: string
+        version:
+          type: string
+        model:
+          type: string
+        embeddingModel:
+          type: string
+
+    UploadResponse:
+      type: object
+      properties:
+        documentId:
+          type: string
+        fileName:
+          type: string
+        message:
+          type: string
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+        fileName:
+          type: string
+        chunkCount:
+          type: integer
+        indexed:
+          type: boolean
+
+    ReindexResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        indexedDocuments:
+          type: integer
+        indexedChunks:
+          type: integer
+
+    OllamaGenerateRequest:
+      type: object
+      required:
+        - model
+        - prompt
+      properties:
+        model:
+          type: string
+        prompt:
+          type: string
+        stream:
+          type: boolean
+
+    OllamaGenerateResponse:
+      type: object
+      properties:
+        model:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        response:
+          type: string
+        done:
+          type: boolean
+        done_reason:
+          type: string
+
+    OllamaChatRequest:
+      type: object
+      required:
+        - model
+        - messages
+      properties:
+        model:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/OllamaMessage"
+        stream:
+          type: boolean
+
+    OllamaChatResponse:
+      type: object
+      properties:
+        model:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        message:
+          $ref: "#/components/schemas/OllamaMessage"
+        done:
+          type: boolean
+        done_reason:
+          type: string
+
+    OllamaMessage:
+      type: object
+      required:
+        - role
+        - content
+      properties:
+        role:
+          type: string
+        content:
+          type: string
+
+    OllamaEmbedRequest:
+      type: object
+      required:
+        - model
+        - input
+      properties:
+        model:
+          type: string
+        input:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+
+    OllamaEmbedResponse:
+      type: object
+      properties:
+        model:
+          type: string
+        embeddings:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+        total_duration:
+          type: integer
+          format: int64
+        load_duration:
+          type: integer
+          format: int64
+        prompt_eval_count:
+          type: integer
+
+    OllamaTagsResponse:
+      type: object
+      properties:
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/OllamaModel"
+
+    OllamaModel:
+      type: object
+      properties:
+        name:
+          type: string
+        model:
+          type: string
+        modified_at:
+          type: string
+          format: date-time
+        size:
+          type: integer
+          format: int64
+        digest:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    OllamaVersionResponse:
+      type: object
+      properties:
+        version:
+          type: string

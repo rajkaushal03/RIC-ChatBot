@@ -1,0 +1,37 @@
+include version.mk
+
+.PHONY: build
+build:
+	go build -o bin/$(APP_NAME) ./cmd
+
+.PHONY: run
+run:
+	go run ./cmd
+
+.PHONY: swagger-models
+swagger-models:
+	oapi-codegen -config ../gogeneratorspecs/model.cfg.yaml ../specs/api.yaml
+
+.PHONY: swagger-server
+swagger-server:
+	oapi-codegen -config ../gogeneratorspecs/server.cfg.yaml ../specs/api.yaml
+
+.PHONY: swagger
+swagger: swagger-models swagger-server
+
+.PHONY: image
+image:
+	docker build \
+	-f Dockerfile.in \
+	-t $(IMAGE) \
+	..
+
+.PHONY: container
+container:
+	docker run \
+	-p 8080:8080 \
+	$(IMAGE)
+
+.PHONY: clean
+clean:
+	rm -rf ../bin

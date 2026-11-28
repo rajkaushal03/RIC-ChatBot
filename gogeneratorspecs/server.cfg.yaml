@@ -1,0 +1,8 @@
+package: api
+
+output: api/server.gen.go
+
+generate:
+  echo-server: true
+  strict-server: true
+  embedded-spec: true
