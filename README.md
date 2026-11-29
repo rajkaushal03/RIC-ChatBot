@@ -22,6 +22,9 @@ go run ./cmd
 ```
 
 The API listens on `http://localhost:8080`.
+The web interface is served from `http://localhost:8080/` and uses the same origin as the API.
+
+The frontend includes the documentation chat, health/application status, document list/upload/reindex actions, and a playground for the Ollama mock endpoints. Uploads and indexing remain mock behavior; files are not persisted.
 
 ## API examples
 

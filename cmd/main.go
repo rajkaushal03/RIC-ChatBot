@@ -12,6 +12,8 @@ import (
 
 func main() {
 	e := echo.New()
+	e.File("/", "frontend/index.html")
+	e.Static("/assets", "frontend")
 
 	systemService := services.NewSystemService()
 	chatService := services.NewChatService()

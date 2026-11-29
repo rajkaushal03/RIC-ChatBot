@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A local documentation assistant for Non-RT RIC."
+    />
+    <title>RIC Docs Copilot</title>
+    <link rel="stylesheet" href="/assets/index.css" />
+    <script src="/assets/index.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="/" aria-label="RIC Docs Copilot home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M7 8.5A3.5 3.5 0 0 1 10.5 5h11A3.5 3.5 0 0 1 25 8.5v10a3.5 3.5 0 0 1-3.5 3.5H17l-5.5 5v-5H10.5A3.5 3.5 0 0 1 7 18.5v-10Z" />
+              <path d="M12 12h8M12 16h5" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>RIC Docs</strong>
+            <span>Copilot</span>
+          </span>
+        </a>
+
+        <button class="new-chat-button" id="new-chat-button" type="button">
+          <span aria-hidden="true">+</span>
+          New conversation
+        </button>
+
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="nav-item active" type="button" data-view="chat-view">
+            <span class="nav-icon" aria-hidden="true">✳</span>
+            <span>Ask a question</span>
+          </button>
+          <button class="nav-item" type="button" data-view="documents-view">
+            <span class="nav-icon nav-icon-doc" aria-hidden="true">▤</span>
+            <span>Knowledge base</span>
+            <span class="nav-count" id="document-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="ollama-view">
+            <span class="nav-icon nav-icon-model" aria-hidden="true">⌘</span>
+            <span>Model playground</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-system-card">
+          <div class="sidebar-system-heading">
+            <span class="status-dot" id="sidebar-status-dot"></span>
+            <span id="sidebar-status-label">Connecting to API</span>
+          </div>
+          <div class="sidebar-system-meta" id="sidebar-model">Checking services…</div>
+          <button class="text-button" type="button" id="refresh-status-button">
+            Refresh status
+          </button>
+        </div>
+        <div class="sidebar-footer">
+          <span class="local-indicator"></span>
+          Local POC environment
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button
+            class="mobile-menu-button"
+            id="mobile-menu-button"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+          >
+            <span></span><span></span><span></span>
+          </button>
+          <div class="breadcrumb">
+            <span>Workspace</span>
+            <span class="breadcrumb-divider">/</span>
+            <strong id="topbar-title">Ask a question</strong>
+          </div>
+          <div class="topbar-right">
+            <span class="environment-badge"><span></span> LOCAL POC</span>
+            <button
+              class="icon-button"
+              type="button"
+              id="about-button"
+              aria-label="About this project"
+              title="About this project"
+            >
+              i
+            </button>
+          </div>
+        </header>
+
+        <section class="view active" id="chat-view" aria-labelledby="chat-title">
+          <div class="chat-layout">
+            <div class="chat-heading">
+              <div class="eyebrow"><span class="eyebrow-line"></span> DOCUMENTATION ASSISTANT</div>
+              <h1 id="chat-title">What would you like to know?</h1>
+              <p>Ask a question about Non-RT RIC documentation and get a clear, focused answer.</p>
+            </div>
+
+            <div class="conversation" id="conversation" aria-live="polite">
+              <div class="welcome-content" id="welcome-content">
+                <div class="welcome-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" fill="none">
+                    <path d="M10 12.5A4.5 4.5 0 0 1 14.5 8h19a4.5 4.5 0 0 1 4.5 4.5v16a4.5 4.5 0 0 1-4.5 4.5H25l-8 7v-7h-2.5a4.5 4.5 0 0 1-4.5-4.5v-16Z" />
+                    <path d="M17 19h14M17 25h9" />
+                  </svg>
+                </div>
+                <h2>Start with a question</h2>
+                <p>Your assistant is ready to help you explore the documentation.</p>
+                <div class="suggestion-grid">
+                  <button class="suggestion-card" type="button" data-prompt="What is Non-RT RIC?">
+                    <span class="suggestion-symbol">↗</span>
+                    <span><strong>Understand the basics</strong><small>What is Non-RT RIC?</small></span>
+                  </button>
+                  <button class="suggestion-card" type="button" data-prompt="Explain A1 policy management.">
+                    <span class="suggestion-symbol">◇</span>
+                    <span><strong>Explore a capability</strong><small>Explain A1 policy management</small></span>
+                  </button>
+                  <button class="suggestion-card" type="button" data-prompt="How does O-DU onboarding work?">
+                    <span class="suggestion-symbol">⌁</span>
+                    <span><strong>Find a procedure</strong><small>How does O-DU onboarding work?</small></span>
+                  </button>
+                  <button class="suggestion-card" type="button" data-prompt="How do the Non-RT RIC components interact?">
+                    <span class="suggestion-symbol">⌘</span>
+                    <span><strong>Connect the pieces</strong><small>How do the components interact?</small></span>
+                  </button>
+                </div>
+              </div>
+              <div class="message-list" id="message-list"></div>
+            </div>
+
+            <div class="composer-wrap">
+              <form class="composer" id="chat-form">
+                <label class="sr-only" for="chat-input">Your question</label>
+                <textarea
+                  id="chat-input"
+                  name="question"
+                  rows="1"
+                  placeholder="Ask anything about Non-RT RIC…"
+                  maxlength="4000"
+                  required
+                ></textarea>
+                <div class="composer-bottom">
+                  <span class="composer-hint">Mock answers for now · document retrieval is not connected.</span>
+                  <div class="composer-actions">
+                    <span class="key-hint">Enter to send</span>
+                    <button class="send-button" id="send-button" type="submit" aria-label="Send question">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </form>
+              <p class="disclaimer">This proof of concept may produce incomplete or inaccurate answers.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="documents-view" aria-labelledby="documents-title" hidden>
+          <div class="page-content">
+            <div class="page-heading-row">
+              <div>
+                <div class="eyebrow"><span class="eyebrow-line"></span> YOUR SOURCES</div>
+                <h1 id="documents-title">Knowledge base</h1>
+                <p>Manage the documents that will power documentation answers.</p>
+              </div>
+              <button class="button button-secondary" id="refresh-documents-button" type="button">
+                <span aria-hidden="true">↻</span> Refresh list
+              </button>
+            </div>
+
+            <div class="notice notice-warm">
+              <span class="notice-icon" aria-hidden="true">!</span>
+              <div><strong>POC mode</strong><p>Uploads are accepted as mock receipts only. Files are not stored or indexed yet.</p></div>
+            </div>
+
+            <div class="document-grid">
+              <section class="panel upload-panel">
+                <div class="panel-icon upload-icon" aria-hidden="true">↑</div>
+                <h2>Add a document</h2>
+                <p>Choose a PDF, Markdown, or plain-text file to send to the upload API.</p>
+                <form id="upload-form">
+                  <label class="file-drop" for="document-file" id="file-drop">
+                    <span class="file-drop-icon" aria-hidden="true">⌑</span>
+                    <strong id="file-label">Click to choose a file</strong>
+                    <span>PDF, MD, or TXT</span>
+                  </label>
+                  <input id="document-file" type="file" accept=".pdf,.md,.txt,application/pdf,text/markdown,text/plain" />
+                  <button class="button button-primary full-width" type="submit" id="upload-button" disabled>
+                    Upload document
+                  </button>
+                </form>
+                <div class="inline-feedback" id="upload-feedback" role="status"></div>
+              </section>
+
+              <section class="panel reindex-panel">
+                <div class="panel-icon reindex-icon" aria-hidden="true">⟳</div>
+                <h2>Rebuild the index</h2>
+                <p>Ask the API to reindex the available documents. This POC currently returns mock counts.</p>
+                <button class="button button-secondary" id="reindex-button" type="button">Reindex documents</button>
+                <div class="reindex-result" id="reindex-result" aria-live="polite"></div>
+              </section>
+            </div>
+
+            <section class="panel documents-panel">
+              <div class="section-heading">
+                <div><h2>Documents</h2><p id="documents-subtitle">Loading your document list…</p></div>
+                <span class="count-pill" id="documents-total">0 items</span>
+              </div>
+              <div class="document-list" id="document-list">
+                <div class="empty-documents"><span>▤</span><strong>No documents yet</strong><small>Your uploaded files will appear here.</small></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="ollama-view" aria-labelledby="ollama-title" hidden>
+          <div class="page-content playground-content">
+            <div class="page-heading-row">
+              <div>
+                <div class="eyebrow"><span class="eyebrow-line"></span> DEVELOPER TOOLS</div>
+                <h1 id="ollama-title">Model playground</h1>
+                <p>Exercise the local Ollama-compatible mock endpoints. Responses are static fixtures.</p>
+              </div>
+              <div class="model-badges">
+                <span class="model-badge"><span class="status-dot"></span><span id="playground-model">Model: —</span></span>
+              </div>
+            </div>
+
+            <div class="playground-grid">
+              <section class="panel model-list-panel">
+                <div class="section-heading">
+                  <div><h2>Available models</h2><p>Returned by the mock tags endpoint.</p></div>
+                  <button class="small-icon-button" id="refresh-models-button" type="button" aria-label="Refresh models" title="Refresh">↻</button>
+                </div>
+                <div id="model-list" class="model-list"><div class="loading-line">Loading models…</div></div>
+                <div class="version-line">Ollama mock version <strong id="ollama-version">—</strong></div>
+              </section>
+
+              <section class="panel playground-panel">
+                <div class="section-heading">
+                  <div><h2>Try an endpoint</h2><p>Send a sample request to a mock Ollama route.</p></div>
+                </div>
+                <div class="playground-tabs" role="tablist" aria-label="Mock Ollama endpoint">
+                  <button class="playground-tab active" type="button" role="tab" aria-selected="true" data-tool="chat">Chat</button>
+                  <button class="playground-tab" type="button" role="tab" aria-selected="false" data-tool="generate">Generate</button>
+                  <button class="playground-tab" type="button" role="tab" aria-selected="false" data-tool="embed">Embed</button>
+                </div>
+                <form id="playground-form">
+                  <label for="playground-input" id="playground-input-label">Prompt</label>
+                  <textarea id="playground-input" rows="3">What is Non-RT RIC?</textarea>
+                  <button class="button button-primary" type="submit" id="playground-submit">Send mock request</button>
+                </form>
+                <div class="response-heading"><span>RESPONSE</span><span id="playground-route">POST /ollama/api/chat</span></div>
+                <pre class="code-response" id="playground-response"><code>Choose an endpoint and send a request to see its fixture response.</code></pre>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <footer class="global-footer">
+          <span>Non-RT RIC Documentation Copilot</span>
+          <span>Proof of concept <span class="footer-separator">·</span> API v1</span>
+        </footer>
+      </main>
+    </div>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <dialog class="about-dialog" id="about-dialog">
+      <div class="dialog-header">
+        <div><div class="eyebrow">ABOUT THIS POC</div><h2>RIC Docs Copilot</h2></div>
+        <button class="icon-button" type="button" id="close-about-button" aria-label="Close dialog">×</button>
+      </div>
+      <p>A lightweight interface for exploring the Non-RT RIC documentation assistant API.</p>
+      <div class="about-status">
+        <span>API</span><strong id="about-api-status">Checking…</strong>
+        <span>Chat model</span><strong id="about-chat-model">—</strong>
+        <span>Embedding model</span><strong id="about-embedding-model">—</strong>
+      </div>
+      <p class="dialog-note">Chat and Ollama responses are mock data. Document upload and indexing are not persisted in this POC.</p>
+    </dialog>
+  </body>
+</html>
