@@ -13,7 +13,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-const ollamaChatURL = "http://localhost:8080/api/v1/ollama/api/chat"
+const ollamaChatURL = "http://prd1721924179.core.capgemini.com:11434/api/chat"
 
 type ChatService struct {
 	httpClient *http.Client
