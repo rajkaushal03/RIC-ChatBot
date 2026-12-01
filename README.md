@@ -44,20 +44,56 @@ go run ./cmd
 
 The API listens on `http://localhost:8080`; open that URL for the UI.
 
-## Docker Compose
+## Run the published stack with Docker Compose
 
-Compose starts Ollama, ChromaDB, and the application:
-
-```sh
-docker compose up --build
-```
-
-The app container connects to the Compose services by service name and persists its local files in `./data`. Ollama model files persist in the `ollama_data` volume; Chroma vectors persist in `chroma_data`. Pull models into the Compose Ollama instance once:
+The Compose stack pulls the published application image and starts Ollama and ChromaDB. It downloads the configured Ollama models before starting the app. On the first run, model downloads can take several minutes.
 
 ```sh
-docker compose exec ollama ollama pull qwen2.5:3b
-docker compose exec ollama ollama pull nomic-embed-text
+cp .env.example .env
+docker compose pull
+docker compose up -d
+docker compose logs -f ollama-models app
 ```
+
+Open `http://localhost:8080`. The app waits for ChromaDB to become healthy and for the Ollama model downloads to complete. Application data, ChromaDB data, and Ollama models are stored in named Docker volumes and persist across restarts. To stop the stack, run `docker compose down`; `docker compose down -v` also deletes its persistent data.
+
+To select another published image version, change `VERSION` in `.env`, then run:
+
+```sh
+docker compose pull app
+docker compose up -d app
+```
+
+The Ollama service downloads the models specified by `OLLAMA_CHAT_MODEL` and `OLLAMA_EMBED_MODEL` in `.env`.
+
+## Build and publish the application image
+
+The image contains the compiled backend and frontend only. It does **not** contain `.env`; pass configuration when the container starts. This lets you build an image once and use it with different runtime settings.
+
+Set `DOCKERHUB_USERNAME`, `IMAGE_NAME`, and `VERSION` in `build/version.mk`, or override them on a `make` command. Authenticate with Docker Hub once using `docker login`; credentials are not stored in the repository. Make the Docker Hub repository public if your friend should be able to pull the image without logging in.
+
+```sh
+make help
+make image-build
+make image-run
+make image-push
+```
+
+`make image-push` builds the image and pushes both `DOCKERHUB_USERNAME/IMAGE_NAME:VERSION` and the mutable `:latest` tag. To release a new version:
+
+```sh
+make publish VERSION=0.0.2
+```
+
+For a Compose deployment, share `docker-compose.yml` and `.env.example` with your friend. They copy `.env.example` to `.env` and run the Compose commands above. To release an update, bump `VERSION`, publish it, and have them pull and restart the app service.
+
+To run only the published app image without Compose, place the runtime `.env` on the deployment host and pull/run the published version:
+
+```sh
+make image-run-published VERSION=0.0.2
+```
+
+Other targets include `make build`, `make run`, `make swagger`, `make image-pull`, `make container` (alias for `make image-run`), and `make clean`. Use a private Docker Hub repository if the application image should not be public.
 
 ## API examples
 

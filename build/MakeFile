@@ -1,37 +1,88 @@
-include version.mk
+MAKEFILE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+PROJECT_ROOT := $(abspath $(MAKEFILE_DIR)/..)
+include $(MAKEFILE_DIR)/version.mk
 
-.PHONY: build
+DOCKER ?= docker
+LOCAL_IMAGE = $(IMAGE_NAME):$(VERSION)
+HUB_IMAGE = $(DOCKERHUB_USERNAME)/$(IMAGE_NAME)
+DOCKERFILE = $(MAKEFILE_DIR)/Dockerfile.in
+
+.DEFAULT_GOAL := help
+
+.PHONY: help build run swagger-models swagger-server swagger
+.PHONY: image image-build image-push image-pull image-run image-run-published
+.PHONY: container publish clean
+
+help:
+	@echo "Available targets:"
+	@echo "  make build                    Build the Go binary"
+	@echo "  make run                      Run the API locally"
+	@echo "  make swagger                  Regenerate OpenAPI Go files"
+	@echo "  make image-build              Build the local Docker image"
+	@echo "  make image-run                Build and run the local image with .env"
+	@echo "  make image-push               Build, tag, and push version + latest to Docker Hub"
+	@echo "  make image-pull               Pull the configured Docker Hub version"
+	@echo "  make image-run-published      Pull and run the published image with .env"
+	@echo "  make publish                  Alias for image-push"
+	@echo "  make clean                    Remove the local Go binary"
+	@echo ""
+	@echo "Override values with: make publish DOCKERHUB_USERNAME=name VERSION=0.0.2"
+
 build:
-	go build -o bin/$(APP_NAME) ./cmd
+	cd "$(PROJECT_ROOT)" && mkdir -p bin && go build -o "bin/$(APP_NAME)" ./cmd
 
-.PHONY: run
 run:
-	go run ./cmd
+	cd "$(PROJECT_ROOT)" && go run ./cmd
 
-.PHONY: swagger-models
 swagger-models:
-	oapi-codegen -config ../gogeneratorspecs/model.cfg.yaml ../specs/api.yaml
+	cd "$(PROJECT_ROOT)" && oapi-codegen -config gogeneratorspecs/model.cfg.yaml specs/api.yaml
 
-.PHONY: swagger-server
 swagger-server:
-	oapi-codegen -config ../gogeneratorspecs/server.cfg.yaml ../specs/api.yaml
+	cd "$(PROJECT_ROOT)" && oapi-codegen -config gogeneratorspecs/server.cfg.yaml specs/api.yaml
 
-.PHONY: swagger
 swagger: swagger-models swagger-server
 
-.PHONY: image
-image:
-	docker build \
-	-f Dockerfile.in \
-	-t $(IMAGE) \
-	..
+image: image-build
 
-.PHONY: container
-container:
-	docker run \
-	-p 8080:8080 \
-	$(IMAGE)
+image-build:
+	$(DOCKER) build --pull \
+		--build-arg VERSION="$(VERSION)" \
+		--file "$(DOCKERFILE)" \
+		--tag "$(LOCAL_IMAGE)" \
+		"$(PROJECT_ROOT)"
 
-.PHONY: clean
+image-push: image-build
+	@if [ -z "$(DOCKERHUB_USERNAME)" ] || [ "$(DOCKERHUB_USERNAME)" = "your-dockerhub-username" ]; then \
+		echo "Set DOCKERHUB_USERNAME in build/version.mk or on the make command line."; \
+		exit 1; \
+	fi
+	$(DOCKER) tag "$(LOCAL_IMAGE)" "$(HUB_IMAGE):$(VERSION)"
+	$(DOCKER) tag "$(LOCAL_IMAGE)" "$(HUB_IMAGE):latest"
+	$(DOCKER) push "$(HUB_IMAGE):$(VERSION)"
+	$(DOCKER) push "$(HUB_IMAGE):latest"
+
+publish: image-push
+
+image-pull:
+	@if [ -z "$(DOCKERHUB_USERNAME)" ] || [ "$(DOCKERHUB_USERNAME)" = "your-dockerhub-username" ]; then \
+		echo "Set DOCKERHUB_USERNAME in build/version.mk or on the make command line."; \
+		exit 1; \
+	fi
+	$(DOCKER) pull "$(HUB_IMAGE):$(VERSION)"
+
+image-run: image-build
+	$(DOCKER) run --rm -p 8080:8080 \
+		--env-file "$(PROJECT_ROOT)/.env" \
+		--volume "$(PROJECT_ROOT)/data:/app/data" \
+		"$(LOCAL_IMAGE)"
+
+image-run-published: image-pull
+	$(DOCKER) run --rm -p 8080:8080 \
+		--env-file "$(PROJECT_ROOT)/.env" \
+		--volume "$(PROJECT_ROOT)/data:/app/data" \
+		"$(HUB_IMAGE):$(VERSION)"
+
+container: image-run
+
 clean:
-	rm -rf ../bin
+	rm -rf "$(PROJECT_ROOT)/bin"

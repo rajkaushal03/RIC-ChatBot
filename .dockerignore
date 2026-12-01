@@ -1,0 +1,12 @@
+.git
+.git/**
+.env
+.env.*
+data
+data/**
+bin
+bin/**
+*.md
+**/*.md
+*.pdf
+**/*.pdf

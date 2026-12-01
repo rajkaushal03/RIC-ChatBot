@@ -1,28 +1,51 @@
 services:
-
   ollama:
     image: ollama/ollama:latest
-    container_name: ollama
     restart: unless-stopped
-    ports:
-      - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ollama-models:
+    image: ollama/ollama:latest
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: >-
+      ollama pull "$$OLLAMA_CHAT_MODEL" &&
+      ollama pull "$$OLLAMA_EMBED_MODEL"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:3b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
 
   chromadb:
     image: chromadb/chroma:latest
-    container_name: chromadb
     restart: unless-stopped
-    ports:
-      - "8000:8000"
     volumes:
       - chroma_data:/chroma/chroma
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
   app:
-    build:
-      context: .
-      dockerfile: build/Dockerfile.in
-    container_name: ric-chatbot
+    image: ${DOCKERHUB_USERNAME:-swkausha2002}/${IMAGE_NAME:-nonrtric-doc-copilot}:${VERSION:-0.0.1}
     restart: unless-stopped
     env_file:
       - .env
@@ -32,11 +55,14 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./data:/app/data
+      - app_data:/app/data
     depends_on:
-      - ollama
-      - chromadb
+      ollama-models:
+        condition: service_completed_successfully
+      chromadb:
+        condition: service_healthy
 
 volumes:
-  ollama_data:
+  app_data:
   chroma_data:
+  ollama_data:

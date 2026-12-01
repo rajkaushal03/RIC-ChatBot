@@ -1,25 +1,29 @@
-FROM golang:1.26 AS builder
+FROM golang:1.26-alpine AS builder
 
-WORKDIR /app
+RUN apk add --no-cache ca-certificates
 
-COPY go.mod .
-COPY go.sum .
+WORKDIR /src
 
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build \
-    -o chatbot \
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/chatbot \
     ./cmd
 
-FROM alpine:3.22
+FROM scratch
 
 WORKDIR /app
 
-COPY --from=builder /app/chatbot .
-COPY --from=builder /app/frontend ./frontend
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=builder /out/chatbot ./chatbot
+COPY --from=builder /src/frontend ./frontend
+
+ARG VERSION=dev
+LABEL org.opencontainers.image.version="${VERSION}"
 
 EXPOSE 8080
 
-ENTRYPOINT ["./chatbot"]
+ENTRYPOINT ["/app/chatbot"]
