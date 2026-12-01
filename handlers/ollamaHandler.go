@@ -15,29 +15,21 @@ func NewOllamaHandler(ollamaService *services.OllamaService) *OllamaHandler {
 }
 
 func (h *OllamaHandler) PostOllamaGenerate(ctx echo.Context) error {
-	return h.sendMockResponse(ctx, "generate")
+	return h.ollamaService.Proxy(ctx, "/api/generate")
 }
 
 func (h *OllamaHandler) PostOllamaChat(ctx echo.Context) error {
-	return h.sendMockResponse(ctx, "chat")
+	return h.ollamaService.Proxy(ctx, "/api/chat")
 }
 
 func (h *OllamaHandler) PostOllamaEmbed(ctx echo.Context) error {
-	return h.sendMockResponse(ctx, "embed")
+	return h.ollamaService.Proxy(ctx, "/api/embed")
 }
 
 func (h *OllamaHandler) GetOllamaTags(ctx echo.Context) error {
-	return h.sendMockResponse(ctx, "tags")
+	return h.ollamaService.Proxy(ctx, "/api/tags")
 }
 
 func (h *OllamaHandler) GetOllamaVersion(ctx echo.Context) error {
-	return h.sendMockResponse(ctx, "version")
-}
-
-func (h *OllamaHandler) sendMockResponse(ctx echo.Context, name string) error {
-	response, err := h.ollamaService.Response(name)
-	if err != nil {
-		return err
-	}
-	return ctx.Blob(200, echo.MIMEApplicationJSON, response)
+	return h.ollamaService.Proxy(ctx, "/api/version")
 }

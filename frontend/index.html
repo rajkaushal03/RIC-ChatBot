@@ -148,7 +148,7 @@
                   required
                 ></textarea>
                 <div class="composer-bottom">
-                  <span class="composer-hint">Mock answers for now · document retrieval is not connected.</span>
+                  <span class="composer-hint">Answers use the configured local Ollama model and indexed documents.</span>
                   <div class="composer-actions">
                     <span class="key-hint">Enter to send</span>
                     <button class="send-button" id="send-button" type="submit" aria-label="Send question">
@@ -179,7 +179,7 @@
 
             <div class="notice notice-warm">
               <span class="notice-icon" aria-hidden="true">!</span>
-              <div><strong>POC mode</strong><p>Uploads are accepted as mock receipts only. Files are not stored or indexed yet.</p></div>
+              <div><strong>POC mode</strong><p>PDF, Markdown, and text files are stored locally and indexed in ChromaDB.</p></div>
             </div>
 
             <div class="document-grid">
@@ -204,7 +204,7 @@
               <section class="panel reindex-panel">
                 <div class="panel-icon reindex-icon" aria-hidden="true">⟳</div>
                 <h2>Rebuild the index</h2>
-                <p>Ask the API to reindex the available documents. This POC currently returns mock counts.</p>
+                <p>Rebuild the ChromaDB index from the locally stored documents.</p>
                 <button class="button button-secondary" id="reindex-button" type="button">Reindex documents</button>
                 <div class="reindex-result" id="reindex-result" aria-live="polite"></div>
               </section>
@@ -228,7 +228,7 @@
               <div>
                 <div class="eyebrow"><span class="eyebrow-line"></span> DEVELOPER TOOLS</div>
                 <h1 id="ollama-title">Model playground</h1>
-                <p>Exercise the local Ollama-compatible mock endpoints. Responses are static fixtures.</p>
+                <p>Exercise the configured Ollama instance directly through the API.</p>
               </div>
               <div class="model-badges">
                 <span class="model-badge"><span class="status-dot"></span><span id="playground-model">Model: —</span></span>
@@ -238,18 +238,18 @@
             <div class="playground-grid">
               <section class="panel model-list-panel">
                 <div class="section-heading">
-                  <div><h2>Available models</h2><p>Returned by the mock tags endpoint.</p></div>
+                <div><h2>Available models</h2><p>Returned by the configured Ollama instance.</p></div>
                   <button class="small-icon-button" id="refresh-models-button" type="button" aria-label="Refresh models" title="Refresh">↻</button>
                 </div>
                 <div id="model-list" class="model-list"><div class="loading-line">Loading models…</div></div>
-                <div class="version-line">Ollama mock version <strong id="ollama-version">—</strong></div>
+                <div class="version-line">Ollama version <strong id="ollama-version">—</strong></div>
               </section>
 
               <section class="panel playground-panel">
                 <div class="section-heading">
-                  <div><h2>Try an endpoint</h2><p>Send a sample request to a mock Ollama route.</p></div>
+                  <div><h2>Try an endpoint</h2><p>Send a sample request to the configured Ollama service.</p></div>
                 </div>
-                <div class="playground-tabs" role="tablist" aria-label="Mock Ollama endpoint">
+                <div class="playground-tabs" role="tablist" aria-label="Ollama endpoint">
                   <button class="playground-tab active" type="button" role="tab" aria-selected="true" data-tool="chat">Chat</button>
                   <button class="playground-tab" type="button" role="tab" aria-selected="false" data-tool="generate">Generate</button>
                   <button class="playground-tab" type="button" role="tab" aria-selected="false" data-tool="embed">Embed</button>
@@ -257,10 +257,10 @@
                 <form id="playground-form">
                   <label for="playground-input" id="playground-input-label">Prompt</label>
                   <textarea id="playground-input" rows="3">What is Non-RT RIC?</textarea>
-                  <button class="button button-primary" type="submit" id="playground-submit">Send mock request</button>
+                  <button class="button button-primary" type="submit" id="playground-submit">Send request</button>
                 </form>
                 <div class="response-heading"><span>RESPONSE</span><span id="playground-route">POST /ollama/api/chat</span></div>
-                <pre class="code-response" id="playground-response"><code>Choose an endpoint and send a request to see its fixture response.</code></pre>
+                <pre class="code-response" id="playground-response"><code>Choose an endpoint and send a request to see its response.</code></pre>
               </section>
             </div>
           </div>
@@ -286,7 +286,7 @@
         <span>Chat model</span><strong id="about-chat-model">—</strong>
         <span>Embedding model</span><strong id="about-embedding-model">—</strong>
       </div>
-      <p class="dialog-note">Chat and Ollama responses are mock data. Document upload and indexing are not persisted in this POC.</p>
+      <p class="dialog-note">The API uses the configured Ollama model and ChromaDB instance. Uploaded files and the document index are stored locally.</p>
     </dialog>
   </body>
 </html>

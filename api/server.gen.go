@@ -40,19 +40,19 @@ type ServerInterface interface {
 	// GetInfo Application Information
 	// (GET /info)
 	GetInfo(ctx echo.Context) error
-	// PostOllamaChat Mock Ollama Chat
+	// PostOllamaChat Proxy Ollama Chat
 	// (POST /ollama/api/chat)
 	PostOllamaChat(ctx echo.Context) error
-	// PostOllamaEmbed Mock Ollama Embeddings
+	// PostOllamaEmbed Proxy Ollama Embeddings
 	// (POST /ollama/api/embed)
 	PostOllamaEmbed(ctx echo.Context) error
-	// PostOllamaGenerate Mock Ollama Generate
+	// PostOllamaGenerate Proxy Ollama Generate
 	// (POST /ollama/api/generate)
 	PostOllamaGenerate(ctx echo.Context) error
-	// GetOllamaTags Mock Ollama Model List
+	// GetOllamaTags Get Ollama Models
 	// (GET /ollama/api/tags)
 	GetOllamaTags(ctx echo.Context) error
-	// GetOllamaVersion Mock Ollama Version
+	// GetOllamaVersion Get Ollama Version
 	// (GET /ollama/api/version)
 	GetOllamaVersion(ctx echo.Context) error
 }
@@ -478,19 +478,19 @@ type StrictServerInterface interface {
 	// GetInfo Application Information
 	// (GET /info)
 	GetInfo(ctx context.Context, request GetInfoRequestObject) (GetInfoResponseObject, error)
-	// PostOllamaChat Mock Ollama Chat
+	// PostOllamaChat Proxy Ollama Chat
 	// (POST /ollama/api/chat)
 	PostOllamaChat(ctx context.Context, request PostOllamaChatRequestObject) (PostOllamaChatResponseObject, error)
-	// PostOllamaEmbed Mock Ollama Embeddings
+	// PostOllamaEmbed Proxy Ollama Embeddings
 	// (POST /ollama/api/embed)
 	PostOllamaEmbed(ctx context.Context, request PostOllamaEmbedRequestObject) (PostOllamaEmbedResponseObject, error)
-	// PostOllamaGenerate Mock Ollama Generate
+	// PostOllamaGenerate Proxy Ollama Generate
 	// (POST /ollama/api/generate)
 	PostOllamaGenerate(ctx context.Context, request PostOllamaGenerateRequestObject) (PostOllamaGenerateResponseObject, error)
-	// GetOllamaTags Mock Ollama Model List
+	// GetOllamaTags Get Ollama Models
 	// (GET /ollama/api/tags)
 	GetOllamaTags(ctx context.Context, request GetOllamaTagsRequestObject) (GetOllamaTagsResponseObject, error)
-	// GetOllamaVersion Mock Ollama Version
+	// GetOllamaVersion Get Ollama Version
 	// (GET /ollama/api/version)
 	GetOllamaVersion(ctx context.Context, request GetOllamaVersionRequestObject) (GetOllamaVersionResponseObject, error)
 }
@@ -866,28 +866,28 @@ func (sh *strictHandler) GetOllamaVersion(ctx echo.Context) error {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"zFhNc9s2EP0rHLRHOrKbTg+6uWom9UyVuLbbi0fjgYiVhBgEGAB043r03zv4oAiSgERNrCY3ifjafW/3",
-	"YbEvqBBlJThwrdD0BaliAyW2P2cbrG/gcw1Km7+VFBVITcEOlvjLrahl4f4RWOGaaTR9myP9XAGaIso1",
-	"rEGibY7sFlRwM9OPKi0pX6PtNkcSPtdUAkHT+3bmYrePWH6CQpttnD2qElzB0CDM1T8gI0eYE9yiO1rC",
-	"XAVTAhtV6wzVUNofP0pYoSn6YdJCNPH4TJzzZqXfC0uJn61DA8N/E0VdAo+gWGxq/jgTtRsbWrWiDD7g",
-	"EqJuURL/zAl8gXBsKQQDzOPG/Q6Y6U0aV8EYLnH0JKWxrlV06AkKLeStFhLirA/s+GjP2R9zoBReH0GS",
-	"23Pulg25ylEpCLCEbxJwmQAxDFm3Rd4atzjgXAroQgLWQB6w9XwlZGl+IYI1nGlaAsqHVhLBIWajG3mQ",
-	"gFU07XbmHo1gCrE0pe/KJZAkp5RXtf0sOHxcoen90NaA7IEbXUIX+w2M0ebOXxyyPkUamGFC+boblH2D",
-	"eV0uXUb3I7D/nwlMHkgtcSOYu0CgXP/yM4rpazqKKynKSj/AE2YPRVpmtNCYHXdqmu/3wEFiDek0PmDu",
-	"6+Sj32sxws7vJCOTsMjAwtFpN28TvOeV4Bp4HGUpGBzOHTsr322UhnjeuNS1gIDGlLlbmxBqYg6z62CK",
-	"ljVENiV07QPqCPBKQeiKHskiT925iv4LX5kfd3it0jFnHTn6hrPej6pF3IK/QSoqeNqMJzdhZMTdgC06",
-	"0tv5mmRmyp1EAeanNLVSqkxLlRwxs3yNNoy/oB4bapBPmuHZEhg8YV7AbeHLmjaYRL1kQSQ1eh+16llp",
-	"KK/4SkSK2KpitMCJYjlvr5v5vnhPjBzH6V+VuYrSlDYgXsWr0L2Va1B8HLRka2PDgaWpNvqEPgh+dnOX",
-	"3VzNsiZeLGbZTFSUCZ1dXl+hwGF08eb8zbk5WVTAcUXRFL21nwzfemMdmhQbJxGVcCJjvLXbGhfRtVDa",
-	"FHDIaSEo/asgzz1BDfibfPJC71L1UCKHhe+2K7hGDYNbwBr70/n5Kx/tebZnE1CFpJULQ3RbFwUotapZ",
-	"FkzLkarLEstnNEWX6rFHxJ/NQy5HGpvi6N4+39DCLJyQMMnXEEH7PehWCb7S91FCunujDVU0BUgPhD+o",
-	"0llodON4+63n/UQ63dwfdLvlXmXRCUOhL+Sjnb+BZU0Zya68hYd9r62+jHTdidHe1CtrpmmFpZ4YVT4j",
-	"WOOu3135MvrUkfAl5caV/EDtY9ctoip1KGMvXo2mnjZHWHIzgPRocp93UbqHqI1tC+zLT9c4OGU09loT",
-	"o4PRrctmGygeAxfdxev9a66UlHf2fj6hb0EVMNqvy/a0zKw0kdvV2I6LrnMzwRUdcbW1HYoTXXDD/s7/",
-	"fM1FejAR5OeieMwMXJmM33V2gtsr83A16PuvZsaQAlu6jeHAdhxOSkKnI/NNWOh2VVI07KrdMVy8azsx",
-	"IxlZ+wbAGFKaZsFJeel3Tr4JNYO2SIodD58RoxH0BACOIsdNSutz+5ZGJ4ek82JPwWHfXRmjlrcUCvbZ",
-	"lplKcSwOwaNtPxT+SX96NPq9gxQg3vIxwdHansDErARpdrQd4loyNEUOnwu0XezWvfjOTXMRbvPdF6vV",
-	"wf+24Ak+hsduF9v/AgAA//8=",
+	"zFhNb+M2EP0rAtujsk66RQ++pe4iDVDvpknaS2AEtDi2uZFILUmlcQP/94IfsiiJtGRs3N2bLX7NvDfz",
+	"OJxXlPGi5AyYkmj6imS2gQKbn7MNVrfwpQKp9N9S8BKEomAGC/xyxyuR2X8EVrjKFZq+T5HaloCmiDIF",
+	"axBolyKzBeVMz3SjUgnK1mi3S5GALxUVQND0oZm52O/Dl58hU3oba48sOZPQNwgz+Q+IwBH6BLvonhYw",
+	"l94Uz0bZOEMVFObHjwJWaIp+mDQQTRw+E+u8Xun2wkLgrXGoZ/hvPKsKYAEUs03Fnma8smN9q1Y0h4+4",
+	"gKBblIQ/MwIv4I8tOc8Bs7BxvwPO1SaOK89zXODgSVJhVcng0DNkios7xQWEWe/Z8cmcczjmQEq8PoIk",
+	"u+fcLutzlaKCE8gjvgnARQREP2TtFmlj3GLAuRjQmQCsgDxi4/mKi0L/QgQrOFO0AJT2rSScQchGO/Io",
+	"AMtg2u3NPRrBGGJxSj8USyBRTikrK/OZM/i0QtOHvq0e2T032oQuDhsYos2evxiyPkYa6GFC2bodlF2D",
+	"WVUsbUZ3I7D7P+eYPJJK4Fow94FAmfrlZxTS13gUl4IXpXqEZ5w/ZnGZUVzh/LhT43xfAQOBFcTTeMDc",
+	"t8lHt9dihJ3fSUZGYRGehaPTbt4keMcrzhSwMMqC5zCcO2ZWut8oDvG8dqltAQGFaW5vbUKojjmc33hT",
+	"lKggsCmhaxdQR4BXcEJX9EgWWezOlfRf+Mr8uMdrGY8548jRN5zxflQtYhf8DUJSzuJmPNsJIyPuFkzR",
+	"Ed/O1SQzXe5ECjA3pa6VYmVarOQImeVqtH78efVYX4Nc0vTPFpDDM2YZ3GWurGmCiVfL3IukWu+DVm2l",
+	"guKarXigiC3LnGY4UiynzXUzPxTvkZHjOP2r1FdRnNIaxOtwFXqwcvWKj0FLdiY2LFiKKq1P6CNnZ7f3",
+	"ye31LKnjxWCWzHhJc66Sy5tr5DmMLt6dvzvXJ/MSGC4pmqL35pPmW22MQ5NsYyWi5FZktLdmW+0iuuFS",
+	"6QIOWS0EqX7lZNsRVI+/yWcn9DZVhxLZL3x3bcHVaujdAsbYn87P3/hox7M5m4DMBC1tGKK7KstAylWV",
+	"J960FMmqKLDYoim6lE8dIv6sH3IpUlgXRw/m+YYWeuGE+Em+hgDaV6AaJfhK30cJ6f6N1lfRGCAdEP6g",
+	"UiW+0bXjzbeO9xNhdfNw0O2XO5VFJwyFrpCPdv4WlhXNSXLtLBz2vTL6MtJ1K0YHU6+ockVLLNREq/IZ",
+	"wQq3/W7Ll9anloQvKdOupAO1j1m3CKrUUMZevBlNHW0OsGRnAOnQZD/vo/QAURvTFjiUn7ZxcMpo7LQm",
+	"RgejXZfMNpA9eS7ai9f5V18pMe/M/XxC37wqYLRfl81piV6pI7etsS0Xbedmgks64mprOhQnuuD6/Z3/",
+	"+ZoL9GACyNtZiQYsEeHb7kbwl23iJjrEagLs1z4BpnAbw4DpN5yUglY/5ptw0O6pxEnYV7ujmPjQtGKG",
+	"+Vi7x/8YSupGwUlZ6XZNvgkxvZZInBsHoJaiMeR4GA5RY8fjyty8otHJAWm91eNgmDdXklPDm4/BFaga",
+	"gbl92A/77z3TDkPgHvGnR6HbLYgD4WyPhYQHR2N8Hw+9BoTey/SDK5GjKbLYXKDdYr/k1fVp6mtvl+6/",
+	"GFn2/jfljffRnbhb7P4LAAD//w==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -1,10 +1,4 @@
 const API_BASE = "/api/v1";
-const MODEL_NAMES = {
-  chat: "llama3.2",
-  generate: "llama3.2",
-  embed: "nomic-embed-text",
-};
-
 const elements = {
   sidebar: document.querySelector("#sidebar"),
   navItems: [...document.querySelectorAll(".nav-item")],
@@ -182,7 +176,17 @@ async function sendQuestion(question) {
     const meta = Number.isFinite(result?.responseTimeMs)
       ? `Documentation Copilot · ${result.responseTimeMs} ms`
       : "Documentation Copilot";
-    addMessage("assistant", answer, meta);
+    const sources = Array.isArray(result?.sources)
+      ? result.sources.map((source) => {
+        const page = Number.isInteger(source?.page) ? `, p. ${source.page}` : "";
+        return `${source?.document || "Document"}${page}`;
+      })
+      : [];
+    addMessage(
+      "assistant",
+      answer,
+      sources.length ? `${meta} · Sources: ${sources.join("; ")}` : meta,
+    );
   } catch (error) {
     typing.remove();
     addMessage("assistant", error.message, "Request failed", true);
@@ -415,10 +419,10 @@ function getToolConfig(tool) {
       method: "POST",
       route: "POST /ollama/api/chat",
       label: "Prompt",
-      placeholder: "Ask a question for the mock chat endpoint",
+      placeholder: "Ask a question for the configured chat model",
       initial: "What is Non-RT RIC?",
       body: (value) => ({
-        model: MODEL_NAMES.chat,
+        model: state.systemInfo?.model || "qwen2.5:3b",
         messages: [{ role: "user", content: value }],
         stream: false,
       }),
@@ -428,10 +432,10 @@ function getToolConfig(tool) {
       method: "POST",
       route: "POST /ollama/api/generate",
       label: "Prompt",
-      placeholder: "Enter a prompt for the mock generate endpoint",
+      placeholder: "Enter a prompt for the generate endpoint",
       initial: "Explain the role of Non-RT RIC.",
       body: (value) => ({
-        model: MODEL_NAMES.generate,
+        model: state.systemInfo?.model || "qwen2.5:3b",
         prompt: value,
         stream: false,
       }),
@@ -441,10 +445,10 @@ function getToolConfig(tool) {
       method: "POST",
       route: "POST /ollama/api/embed",
       label: "Text to embed",
-      placeholder: "Enter text for the mock embeddings endpoint",
+      placeholder: "Enter text to embed",
       initial: "Non-RT RIC documentation",
       body: (value) => ({
-        model: MODEL_NAMES.embed,
+        model: state.systemInfo?.embeddingModel || "nomic-embed-text",
         input: value,
       }),
     },
@@ -464,7 +468,7 @@ function setPlaygroundTool(tool) {
   elements.playgroundInput.placeholder = config.placeholder;
   elements.playgroundInput.value = config.initial;
   elements.playgroundRoute.textContent = config.route;
-  elements.playgroundResponse.textContent = "Choose an endpoint and send a request to see its fixture response.";
+  elements.playgroundResponse.textContent = "Choose an endpoint and send a request to see the response.";
 }
 
 async function sendPlaygroundRequest(event) {
@@ -478,7 +482,7 @@ async function sendPlaygroundRequest(event) {
   const config = getToolConfig(state.activeTool);
   elements.playgroundSubmit.disabled = true;
   elements.playgroundSubmit.textContent = "Sending…";
-  elements.playgroundResponse.textContent = "Waiting for mock response…";
+  elements.playgroundResponse.textContent = "Waiting for Ollama…";
   try {
     const response = await request(config.path, {
       method: config.method,
@@ -489,7 +493,7 @@ async function sendPlaygroundRequest(event) {
     elements.playgroundResponse.textContent = `Request failed: ${error.message}`;
   } finally {
     elements.playgroundSubmit.disabled = false;
-    elements.playgroundSubmit.textContent = "Send mock request";
+    elements.playgroundSubmit.textContent = "Send request";
   }
 }
 

@@ -11,7 +11,7 @@ tags:
   - name: System
   - name: Chat
   - name: Documents
-  - name: Ollama Mock
+  - name: Ollama
 
 paths:
   /health:
@@ -122,8 +122,8 @@ paths:
     post:
       operationId: PostOllamaGenerate
       tags:
-        - Ollama Mock
-      summary: Mock Ollama Generate
+        - Ollama
+      summary: Proxy Ollama Generate
       requestBody:
         required: true
         content:
@@ -132,7 +132,7 @@ paths:
               $ref: "#/components/schemas/OllamaGenerateRequest"
       responses:
         "200":
-          description: Mock generation response
+          description: Ollama generation response
           content:
             application/json:
               schema:
@@ -142,8 +142,8 @@ paths:
     post:
       operationId: PostOllamaChat
       tags:
-        - Ollama Mock
-      summary: Mock Ollama Chat
+        - Ollama
+      summary: Proxy Ollama Chat
       requestBody:
         required: true
         content:
@@ -152,7 +152,7 @@ paths:
               $ref: "#/components/schemas/OllamaChatRequest"
       responses:
         "200":
-          description: Mock chat response
+          description: Ollama chat response
           content:
             application/json:
               schema:
@@ -162,8 +162,8 @@ paths:
     post:
       operationId: PostOllamaEmbed
       tags:
-        - Ollama Mock
-      summary: Mock Ollama Embeddings
+        - Ollama
+      summary: Proxy Ollama Embeddings
       requestBody:
         required: true
         content:
@@ -172,7 +172,7 @@ paths:
               $ref: "#/components/schemas/OllamaEmbedRequest"
       responses:
         "200":
-          description: Mock embedding response
+          description: Ollama embedding response
           content:
             application/json:
               schema:
@@ -182,11 +182,11 @@ paths:
     get:
       operationId: GetOllamaTags
       tags:
-        - Ollama Mock
-      summary: Mock Ollama Model List
+        - Ollama
+      summary: Get Ollama Models
       responses:
         "200":
-          description: Mock model list
+          description: Ollama model list
           content:
             application/json:
               schema:
@@ -196,11 +196,11 @@ paths:
     get:
       operationId: GetOllamaVersion
       tags:
-        - Ollama Mock
-      summary: Mock Ollama Version
+        - Ollama
+      summary: Get Ollama Version
       responses:
         "200":
-          description: Mock version response
+          description: Ollama version response
           content:
             application/json:
               schema:

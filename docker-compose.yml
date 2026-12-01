@@ -15,6 +15,28 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+
+  app:
+    build:
+      context: .
+      dockerfile: build/Dockerfile.in
+    container_name: ric-chatbot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      CHROMA_BASE_URL: http://chromadb:8000
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - ollama
+      - chromadb
 
 volumes:
   ollama_data:
+  chroma_data:

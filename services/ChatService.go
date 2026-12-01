@@ -1,92 +1,133 @@
 package services
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"chatbot/api"
+	"chatbot/config"
 
 	"github.com/labstack/echo/v4"
 )
 
-const ollamaChatURL = "http://prd1721924179.core.capgemini.com:11434/api/chat"
-
 type ChatService struct {
-	httpClient *http.Client
+	config    config.Config
+	ollama    *OllamaService
+	documents *DocumentService
 }
 
-func NewChatService() *ChatService {
+func NewChatService(
+	cfg config.Config,
+	ollama *OllamaService,
+	documents *DocumentService,
+) *ChatService {
 	return &ChatService{
-		httpClient: &http.Client{Timeout: 10 * time.Second},
+		config:    cfg,
+		ollama:    ollama,
+		documents: documents,
 	}
 }
 
-func (s *ChatService) PostChat(
-	ctx echo.Context,
-) error {
+func (s *ChatService) PostChat(ctx echo.Context) error {
 	var chatRequest api.ChatRequest
 	if err := ctx.Bind(&chatRequest); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid chat request").SetInternal(err)
 	}
-	if strings.TrimSpace(chatRequest.Question) == "" {
+	question := strings.TrimSpace(chatRequest.Question)
+	if question == "" {
 		return echo.NewHTTPError(http.StatusBadRequest, "question must not be empty")
 	}
 
-	ollamaRequest := api.OllamaChatRequest{
-		Model: "llama3.2",
-		Messages: []api.OllamaMessage{
-			{Role: "user", Content: chatRequest.Question},
-		},
+	maxSources := s.config.DefaultMaxSources
+	if chatRequest.MaxSources != nil && *chatRequest.MaxSources > 0 {
+		maxSources = *chatRequest.MaxSources
 	}
-	stream := false
-	ollamaRequest.Stream = &stream
-
-	requestBody, err := json.Marshal(ollamaRequest)
-	if err != nil {
-		return fmt.Errorf("encode Ollama chat request: %w", err)
+	if maxSources > s.config.MaxSources {
+		maxSources = s.config.MaxSources
 	}
-
-	request, err := http.NewRequestWithContext(
-		ctx.Request().Context(),
-		http.MethodPost,
-		ollamaChatURL,
-		bytes.NewReader(requestBody),
-	)
-	if err != nil {
-		return fmt.Errorf("create Ollama chat request: %w", err)
-	}
-	request.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 
 	startedAt := time.Now()
-	response, err := s.httpClient.Do(request)
+	sources, err := s.documents.Search(ctx, question, maxSources)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadGateway, "document retrieval failed").SetInternal(err)
+	}
+	messages := make([]api.OllamaMessage, 0, 2)
+	if len(sources) > 0 {
+		messages = append(messages, api.OllamaMessage{
+			Role:    "system",
+			Content: buildRAGPrompt(sources),
+		})
+	}
+	messages = append(messages, api.OllamaMessage{
+		Role:    "user",
+		Content: question,
+	})
+	stream := false
+	response, err := s.ollama.Chat(ctx.Request().Context(), api.OllamaChatRequest{
+		Model:    s.ollama.ChatModel(),
+		Messages: messages,
+		Stream:   &stream,
+	})
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadGateway, "Ollama chat request failed").SetInternal(err)
 	}
-	defer response.Body.Close()
-
-	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return echo.NewHTTPError(
-			http.StatusBadGateway,
-			fmt.Sprintf("Ollama chat API returned HTTP %d", response.StatusCode),
-		)
-	}
-
-	var ollamaResponse api.OllamaChatResponse
-	if err := json.NewDecoder(response.Body).Decode(&ollamaResponse); err != nil {
-		return echo.NewHTTPError(http.StatusBadGateway, "invalid response from Ollama chat API").SetInternal(err)
-	}
-	if ollamaResponse.Message == nil {
+	if response.Message == nil {
 		return echo.NewHTTPError(http.StatusBadGateway, "Ollama chat response has no message")
 	}
 
-	answer := ollamaResponse.Message.Content
+	answer := response.Message.Content
 	responseTimeMs := int(time.Since(startedAt).Milliseconds())
 	return ctx.JSON(http.StatusOK, api.ChatResponse{
 		Answer:         &answer,
 		ResponseTimeMs: &responseTimeMs,
+		Sources:        toAPISources(sources),
 	})
+}
+
+func buildRAGPrompt(sources []RetrievedChunk) string {
+	var prompt strings.Builder
+	prompt.WriteString(
+		"You are a documentation assistant. Answer using only the supplied reference excerpts. " +
+			"If the excerpts do not contain enough information, say so instead of guessing. " +
+			"Cite claims with the matching source label, such as [1].\n\n",
+	)
+	prompt.WriteString("Reference excerpts:\n")
+	for i, source := range sources {
+		fmt.Fprintf(&prompt, "[%d] %s", i+1, source.FileName)
+		if source.Page > 0 {
+			fmt.Fprintf(&prompt, ", page %d", source.Page)
+		}
+		fmt.Fprintf(&prompt, "\n%s\n\n", source.Text)
+	}
+	return prompt.String()
+}
+
+func toAPISources(chunks []RetrievedChunk) *[]api.Source {
+	seen := make(map[string]int)
+	sources := make([]api.Source, 0, len(chunks))
+	for _, chunk := range chunks {
+		key := fmt.Sprintf("%s:%s:%d", chunk.DocumentID, chunk.FileName, chunk.Page)
+		if index, exists := seen[key]; exists {
+			if sources[index].RelevanceScore == nil || chunk.Relevance > *sources[index].RelevanceScore {
+				score := chunk.Relevance
+				sources[index].RelevanceScore = &score
+			}
+			continue
+		}
+		document := chunk.FileName
+		score := chunk.Relevance
+		source := api.Source{
+			Document:       &document,
+			RelevanceScore: &score,
+		}
+		if chunk.Page > 0 {
+			page := chunk.Page
+			source.Page = &page
+		}
+		seen[key] = len(sources)
+		sources = append(sources, source)
+	}
+	return &sources
 }

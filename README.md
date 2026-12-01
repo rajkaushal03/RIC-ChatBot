@@ -1,119 +1,111 @@
 # Non-RT RIC Documentation Copilot (POC)
 
-A Go/Echo API scaffold for a future offline documentation assistant for Non-RT RIC. The intended direction is to use Ollama for local model inference and retrieval-augmented generation for documentation answers.
+A Go/Echo API and browser UI for asking questions about Non-RT RIC documentation. Chat and embeddings use Ollama; document vectors are stored and queried in ChromaDB.
 
-## Current POC status
+## What is implemented
 
-- The API contract is defined in `specs/api.yaml`.
-- Health and info return basic POC status and model details.
-- Document listing returns an empty array, upload returns a mock receipt without storing the file, and reindex returns zero counts.
-- `POST /chat` sends the question to the local Ollama mock chat endpoint and returns its assistant message with response time.
-- The Ollama-compatible mock endpoints return fixed JSON fixtures from `services/data`. Request bodies are accepted by the HTTP routes but do not change the fixture responses.
-- RAG, ChromaDB, real Ollama connectivity, document processing, and a frontend are not implemented yet.
+- `POST /api/v1/chat` embeds a question, retrieves matching document chunks when available, and sends the question and references to Ollama.
+- Document upload accepts PDF, Markdown, and plain-text files, stores originals locally, chunks and embeds their text, and upserts the vectors to ChromaDB.
+- Document listing and reindexing use a local JSON document index and the configured ChromaDB collection.
+- Ollama playground endpoints proxy generate, chat, embed, tags, and version requests to the configured Ollama instance.
+- Health reports Ollama and ChromaDB connectivity. Application/model settings are loaded from `.env` or process environment variables.
+
+## Configuration
+
+Edit the root `.env` file to configure the service. It currently points to the Ollama and ChromaDB instances at `172.19.24.156`.
+
+Important settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `OLLAMA_BASE_URL` | Ollama server URL |
+| `OLLAMA_CHAT_MODEL` | Model used for chat and generate playground requests |
+| `OLLAMA_EMBED_MODEL` | Model used to embed documents and questions |
+| `CHROMA_BASE_URL` | ChromaDB server URL |
+| `CHROMA_TENANT`, `CHROMA_DATABASE`, `CHROMA_COLLECTION` | ChromaDB location and collection |
+| `UPLOAD_DIRECTORY` | Local directory for uploaded originals |
+| `DOCUMENT_INDEX_FILE` | Local JSON index of uploaded documents |
+| `MAX_UPLOAD_BYTES` | Maximum allowed document size |
+| `CHUNK_SIZE`, `CHUNK_OVERLAP` | Text chunking parameters |
+| `DEFAULT_MAX_SOURCES`, `MAX_SOURCES` | Retrieval result count and upper bound |
+| `REQUEST_TIMEOUT` | Timeout for Ollama and ChromaDB requests |
+
+Environment variables take precedence over `.env`. Uploads and the JSON index are local to the application; back them up or mount persistent storage if needed.
 
 ## Run locally
 
-Requires Go 1.26 or later.
+Requires Go 1.26 or later and reachable Ollama/ChromaDB services. Ensure the configured models are available in Ollama:
 
-From the project root:
-
-```powershell
+```sh
+ollama pull qwen2.5:3b
+ollama pull nomic-embed-text
 go run ./cmd
 ```
 
-The API listens on `http://localhost:8080`.
-The web interface is served from `http://localhost:8080/` and uses the same origin as the API.
+The API listens on `http://localhost:8080`; open that URL for the UI.
 
-The frontend includes the documentation chat, health/application status, document list/upload/reindex actions, and a playground for the Ollama mock endpoints. Uploads and indexing remain mock behavior; files are not persisted.
+## Docker Compose
+
+Compose starts Ollama, ChromaDB, and the application:
+
+```sh
+docker compose up --build
+```
+
+The app container connects to the Compose services by service name and persists its local files in `./data`. Ollama model files persist in the `ollama_data` volume; Chroma vectors persist in `chroma_data`. Pull models into the Compose Ollama instance once:
+
+```sh
+docker compose exec ollama ollama pull qwen2.5:3b
+docker compose exec ollama ollama pull nomic-embed-text
+```
 
 ## API examples
 
-The commands below use `curl.exe` and PowerShell-compatible quoting.
+### Health and configuration
 
-### Health and application information
-
-```powershell
-curl.exe -i http://localhost:8080/api/v1/health
-curl.exe -i http://localhost:8080/api/v1/info
+```sh
+curl -i http://localhost:8080/api/v1/health
+curl -i http://localhost:8080/api/v1/info
 ```
 
-Health returns `status: UP`, `ollama: mock`, and `vectorStore: not_configured`. Info returns the application and mock model names.
-
-### Documentation chat
-
-```powershell
-curl.exe -i -X POST http://localhost:8080/api/v1/chat `
-  -H "Content-Type: application/json" `
-  -d '{"question":"How do I onboard an O-DU?","maxSources":3}'
-```
-
-The response contains the mock assistant answer and `responseTimeMs`. The mock currently returns the same fixed answer for every question; `maxSources` is not used yet.
-
-### List documents, upload, and reindex placeholders
-
-```powershell
-curl.exe -i http://localhost:8080/api/v1/documents
-curl.exe -i -X POST http://localhost:8080/api/v1/documents/upload `
-  -F "file=@C:\path\to\document.pdf"
-curl.exe -i -X POST http://localhost:8080/api/v1/documents/reindex
-```
-
-Document listing is always empty. Upload checks for a multipart `file` and returns a mock receipt, but does not store it. Reindex returns mock status and zero indexed documents/chunks.
-
-## Ollama mock endpoints
-
-These routes return fixture data and do not call Ollama.
-
-The chat service currently calls `http://localhost:8080/api/v1/ollama/api/chat` using the `llama3.2` model name. Replace that URL and model with the real Ollama endpoint and model when moving beyond the mock.
-
-### Generate
-
-```powershell
-curl.exe -i -X POST http://localhost:8080/api/v1/ollama/api/generate `
-  -H "Content-Type: application/json" `
-  -d '{"model":"llama3.2","prompt":"Explain Non-RT RIC.","stream":false}'
-```
+Health returns `UP` when both dependencies respond, otherwise `DEGRADED`, and includes an `up`/`down` state for each service.
 
 ### Chat
 
-```powershell
-curl.exe -i -X POST http://localhost:8080/api/v1/ollama/api/chat `
-  -H "Content-Type: application/json" `
-  -d '{"model":"llama3.2","messages":[{"role":"user","content":"How do I onboard an O-DU?"}],"stream":false}'
+```sh
+curl -i -X POST http://localhost:8080/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question":"How do I onboard an O-DU?","maxSources":3}'
 ```
 
-### Embeddings
+The response contains the answer, elapsed time, and document/page sources when retrieval finds indexed material. With no indexed documents, the configured chat model answers without retrieved context.
 
-```powershell
-curl.exe -i -X POST http://localhost:8080/api/v1/ollama/api/embed `
-  -H "Content-Type: application/json" `
-  -d '{"model":"nomic-embed-text","input":["Non-RT RIC documentation","O-DU onboarding"]}'
+### Documents
+
+```sh
+curl -i http://localhost:8080/api/v1/documents
+curl -i -X POST http://localhost:8080/api/v1/documents/upload \
+  -F "file=@./document.pdf"
+curl -i -X POST http://localhost:8080/api/v1/documents/reindex
 ```
 
-### List mock models and version
+Uploads are limited by `MAX_UPLOAD_BYTES`. If indexing fails after the file is stored, the API reports an error and the saved document remains available for a later reindex attempt.
 
-```powershell
-curl.exe -i http://localhost:8080/api/v1/ollama/api/tags
-curl.exe -i http://localhost:8080/api/v1/ollama/api/version
-```
+### Ollama proxy
 
-The response fixtures are in `services/data`:
+The playground routes forward requests to the real Ollama server:
 
-- `generate.json`
-- `chat.json`
-- `embed.json`
-- `tags.json`
-- `version.json`
-
-## Docker
-
-Build and run from the project root:
-
-```powershell
-docker build -f build/Dockerfile.in -t nonrtric-doc-copilot:0.0.1 .
-docker run --rm -p 8080:8080 nonrtric-doc-copilot:0.0.1
+```sh
+curl -i http://localhost:8080/api/v1/ollama/api/tags
+curl -i http://localhost:8080/api/v1/ollama/api/version
+curl -i -X POST http://localhost:8080/api/v1/ollama/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"model":"qwen2.5:3b","messages":[{"role":"user","content":"What is Non-RT RIC?"}],"stream":false}'
+curl -i -X POST http://localhost:8080/api/v1/ollama/api/embed \
+  -H "Content-Type: application/json" \
+  -d '{"model":"nomic-embed-text","input":["Non-RT RIC documentation"]}'
 ```
 
 ## API definition
 
-See [`specs/api.yaml`](specs/api.yaml) for the OpenAPI definition. The generated Go API files are under `api`.
+See [`specs/api.yaml`](specs/api.yaml) for the OpenAPI definition. Generated Go API files are under `api`.
