@@ -90,6 +90,44 @@ func (s *DocumentService) GetDocuments(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, documents)
 }
 
+func (s *DocumentService) DeleteDocument(ctx echo.Context, documentID string) error {
+	if documentID == "" {
+		return echo.NewHTTPError(http.StatusBadRequest, "document id is required")
+	}
+
+	s.indexMu.Lock()
+	defer s.indexMu.Unlock()
+
+	s.mu.RLock()
+	record, exists := s.records[documentID]
+	s.mu.RUnlock()
+	if !exists {
+		return echo.NewHTTPError(http.StatusNotFound, "document not found")
+	}
+	filePath, err := s.documentFilePath(record)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "invalid stored document path").SetInternal(err)
+	}
+	if err := s.chroma.DeleteDocument(ctx.Request().Context(), documentID); err != nil {
+		return echo.NewHTTPError(http.StatusBadGateway, "could not remove document vectors from Chroma").SetInternal(err)
+	}
+	if err := os.Remove(filePath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return echo.NewHTTPError(http.StatusInternalServerError, "document vectors were removed but the file could not be deleted").SetInternal(err)
+	}
+
+	s.mu.Lock()
+	delete(s.records, documentID)
+	err = s.saveIndexLocked()
+	if err != nil {
+		s.records[documentID] = record
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "document vectors and file were removed but the document index could not be updated; retry deletion").SetInternal(err)
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
+
 func (s *DocumentService) PostDocumentsUpload(ctx echo.Context) error {
 	maxRequestBytes := s.config.MaxUploadBytes + (1 << 20)
 	ctx.Request().Body = http.MaxBytesReader(ctx.Response(), ctx.Request().Body, maxRequestBytes)
@@ -148,6 +186,7 @@ func (s *DocumentService) PostDocumentsUpload(ctx echo.Context) error {
 		FileName: fileName,
 		FilePath: filePath,
 	}
+	s.indexMu.Lock()
 	s.mu.Lock()
 	s.records[record.ID] = record
 	err = s.saveIndexLocked()
@@ -156,11 +195,11 @@ func (s *DocumentService) PostDocumentsUpload(ctx echo.Context) error {
 	}
 	s.mu.Unlock()
 	if err != nil {
+		s.indexMu.Unlock()
 		_ = os.Remove(filePath)
 		return fmt.Errorf("save document index: %w", err)
 	}
 
-	s.indexMu.Lock()
 	indexErr := s.indexDocument(ctx.Request().Context(), record.ID)
 	s.indexMu.Unlock()
 	if indexErr != nil {
@@ -361,6 +400,25 @@ func (s *DocumentService) saveIndexLocked() error {
 		return fmt.Errorf("replace document index: %w", err)
 	}
 	return nil
+}
+
+func (s *DocumentService) documentFilePath(record documentRecord) (string, error) {
+	uploadDirectory, err := filepath.Abs(s.config.UploadDirectory)
+	if err != nil {
+		return "", fmt.Errorf("resolve upload directory: %w", err)
+	}
+	filePath, err := filepath.Abs(record.FilePath)
+	if err != nil {
+		return "", fmt.Errorf("resolve document path: %w", err)
+	}
+	relativePath, err := filepath.Rel(uploadDirectory, filePath)
+	if err != nil {
+		return "", fmt.Errorf("check document path: %w", err)
+	}
+	if relativePath == ".." || strings.HasPrefix(relativePath, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("document path is outside the upload directory")
+	}
+	return filePath, nil
 }
 
 func newDocumentID() (string, error) {

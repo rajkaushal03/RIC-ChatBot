@@ -275,8 +275,37 @@ function renderDocuments(documents) {
     const stateLabel = document.createElement("span");
     stateLabel.className = "document-state";
     stateLabel.textContent = documentItem.indexed ? "Indexed" : "Pending";
-    row.append(fileIcon, info, stateLabel);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "document-delete-button";
+    deleteButton.type = "button";
+    deleteButton.setAttribute("aria-label", `Delete ${name.textContent}`);
+    deleteButton.title = `Delete ${name.textContent}`;
+    deleteButton.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.2a1 1 0 0 1-1 .9H7.1a1 1 0 0 1-1-.9L5.5 6m2.5 3v4m4-4v4"/></svg>';
+    deleteButton.addEventListener("click", () => deleteDocument(documentItem, deleteButton));
+
+    row.append(fileIcon, info, stateLabel, deleteButton);
     elements.documentList.append(row);
+  }
+}
+
+async function deleteDocument(documentItem, button) {
+  const fileName = documentItem.fileName || "this document";
+  if (!window.confirm(`Delete "${fileName}" and its indexed content? This cannot be undone.`)) {
+    return;
+  }
+
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  try {
+    await request(`/documents/${encodeURIComponent(documentItem.id)}`, { method: "DELETE" });
+    showToast(`Deleted ${fileName}.`);
+    await loadDocuments();
+  } catch (error) {
+    showToast(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
   }
 }
 

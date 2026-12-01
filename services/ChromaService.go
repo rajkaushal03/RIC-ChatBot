@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -39,6 +40,15 @@ type chromaChunk struct {
 	Page      int            `json:"page"`
 	Embedding []float32      `json:"embedding"`
 	Metadata  map[string]any `json:"metadata"`
+}
+
+type chromaHTTPError struct {
+	statusCode int
+	message    string
+}
+
+func (e *chromaHTTPError) Error() string {
+	return fmt.Sprintf("Chroma returned HTTP %d: %s", e.statusCode, e.message)
 }
 
 func NewChromaService(cfg config.Config, client *http.Client) *ChromaService {
@@ -99,6 +109,56 @@ func (s *ChromaService) DeleteIDs(ctx context.Context, ids []string) error {
 	return s.request(ctx, http.MethodPost, s.collectionPath(collectionID)+"/delete", struct {
 		IDs []string `json:"ids"`
 	}{IDs: ids}, nil)
+}
+
+func (s *ChromaService) DeleteDocument(ctx context.Context, documentID string) error {
+	s.mu.Lock()
+	collectionID := s.collectionID
+	s.mu.Unlock()
+
+	if collectionID == "" {
+		var collection struct {
+			ID string `json:"id"`
+		}
+		err := s.request(ctx, http.MethodGet, s.collectionPath(s.collection), nil, &collection)
+		if isChromaNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("find Chroma collection: %w", err)
+		}
+		if collection.ID == "" {
+			return fmt.Errorf("Chroma collection %q has no id", s.collection)
+		}
+		collectionID = collection.ID
+		s.mu.Lock()
+		s.collectionID = collectionID
+		s.mu.Unlock()
+	}
+
+	err := s.request(
+		ctx,
+		http.MethodPost,
+		s.collectionPath(collectionID)+"/delete",
+		struct {
+			Where map[string]string `json:"where"`
+		}{
+			Where: map[string]string{"document_id": documentID},
+		},
+		nil,
+	)
+	if isChromaNotFound(err) {
+		s.mu.Lock()
+		if s.collectionID == collectionID {
+			s.collectionID = ""
+		}
+		s.mu.Unlock()
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("delete document chunks from Chroma: %w", err)
+	}
+	return nil
 }
 
 func (s *ChromaService) Query(
@@ -235,7 +295,10 @@ func (s *ChromaService) request(
 		return fmt.Errorf("read Chroma response: %w", err)
 	}
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("Chroma returned HTTP %d: %s", response.StatusCode, strings.TrimSpace(string(responseBytes)))
+		return &chromaHTTPError{
+			statusCode: response.StatusCode,
+			message:    strings.TrimSpace(string(responseBytes)),
+		}
 	}
 	if result != nil && len(responseBytes) > 0 {
 		if err := json.Unmarshal(responseBytes, result); err != nil {
@@ -243,4 +306,9 @@ func (s *ChromaService) request(
 		}
 	}
 	return nil
+}
+
+func isChromaNotFound(err error) bool {
+	var responseError *chromaHTTPError
+	return errors.As(err, &responseError) && responseError.statusCode == http.StatusNotFound
 }

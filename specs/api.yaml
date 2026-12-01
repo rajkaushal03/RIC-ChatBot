@@ -78,6 +78,28 @@ paths:
                 items:
                   $ref: "#/components/schemas/Document"
 
+  /documents/{documentId}:
+    delete:
+      operationId: DeleteDocument
+      tags:
+        - Documents
+      summary: Delete Document
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Document deleted
+        "404":
+          description: Document not found
+        "500":
+          description: Local document cleanup failed
+        "502":
+          description: ChromaDB could not remove the document's vectors
+
   /documents/upload:
     post:
       operationId: PostDocumentsUpload

@@ -52,6 +52,14 @@ func (h *DocumentationHandler) GetDocuments(
 	return h.documentService.GetDocuments(ctx)
 }
 
+// DELETE /documents/{documentId}
+func (h *DocumentationHandler) DeleteDocument(
+	ctx echo.Context,
+	documentId string,
+) error {
+	return h.documentService.DeleteDocument(ctx, documentId)
+}
+
 // POST /documents/upload
 func (h *DocumentationHandler) PostDocumentsUpload(
 	ctx echo.Context,
