@@ -44,27 +44,101 @@ go run ./cmd
 
 The API listens on `http://localhost:8080`; open that URL for the UI.
 
-## Run the published stack with Docker Compose
+## Run the complete stack with Docker Compose
 
-The Compose stack pulls the published application image and starts Ollama and ChromaDB. It downloads the configured Ollama models before starting the app. On the first run, model downloads can take several minutes.
+Choose this option when Ollama and ChromaDB are not already running. Compose starts the published app image, Ollama, and ChromaDB on a private Docker network. The app connects to the Ollama and ChromaDB containers using the service names `ollama` and `chromadb`; no service IP addresses need to be configured. Compose also downloads the configured Ollama models before starting the app. First-time model downloads can take several minutes and require sufficient disk space.
 
-```sh
-cp .env.example .env
-docker compose pull
-docker compose up -d
-docker compose logs -f ollama-models app
-```
+1. Copy the example configuration:
 
-Open `http://localhost:8080`. The app waits for ChromaDB to become healthy and for the Ollama model downloads to complete. Application data, ChromaDB data, and Ollama models are stored in named Docker volumes and persist across restarts. To stop the stack, run `docker compose down`; `docker compose down -v` also deletes its persistent data.
+   ```sh
+   cp .env.example .env
+   ```
 
-To select another published image version, change `VERSION` in `.env`, then run:
+2. Check that `VERSION=1.0.0` in `.env` matches a version published to Docker Hub.
+3. Pull the images and start the services:
+
+   ```sh
+   docker compose pull
+   docker compose up -d
+   ```
+
+4. Wait for model downloads and check the app logs:
+
+   ```sh
+   docker compose ps
+   docker compose logs -f ollama-models app
+   ```
+
+5. Open `http://localhost:8080` and check connectivity:
+
+   ```sh
+   curl http://localhost:8080/api/v1/health
+   ```
+
+Application data, ChromaDB data, and Ollama models are stored in named Docker volumes and persist across restarts. Stop the stack with `docker compose down`. **`docker compose down -v` deletes the persistent volumes and their data.**
+
+To update to a newly published app version, change `VERSION` in `.env` and run:
 
 ```sh
 docker compose pull app
 docker compose up -d app
 ```
 
-The Ollama service downloads the models specified by `OLLAMA_CHAT_MODEL` and `OLLAMA_EMBED_MODEL` in `.env`.
+## Run only the published app image
+
+Choose this option when Ollama and ChromaDB are already running on machines reachable from the Docker host. The app image contains the backend and frontend, but does not contain Ollama, ChromaDB, or your `.env` configuration. Set their reachable addresses in the runtime `.env`; do not use `localhost` unless the service is running inside the app container itself.
+
+1. Create a runtime config from the example:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Edit `.env` and set the service URLs and image version. For example:
+
+   ```env
+   VERSION=1.0.0
+   OLLAMA_BASE_URL=http://192.168.1.50:11434
+   OLLAMA_CHAT_MODEL=qwen2.5:3b
+   OLLAMA_EMBED_MODEL=nomic-embed-text
+   CHROMA_BASE_URL=http://192.168.1.60:8000
+   ```
+
+   Replace the example IP addresses with the actual Ollama and ChromaDB addresses reachable from the Docker host. Ensure both models are available on that Ollama server.
+
+3. Pull and run the published image. Docker Hub login is needed for private repositories; a public image can be pulled without logging in.
+
+   ```sh
+   docker pull swkausha2002/nonrtric-doc-copilot:1.0.0
+   docker run -d \
+     --name ric-chatbot \
+     --restart unless-stopped \
+     -p 8080:8080 \
+     --env-file .env \
+     -v ric_chatbot_data:/app/data \
+     swkausha2002/nonrtric-doc-copilot:1.0.0
+   ```
+
+4. Check the container logs and service health:
+
+   ```sh
+   docker logs -f ric-chatbot
+   curl http://localhost:8080/api/v1/health
+   ```
+
+Open `http://localhost:8080` for the UI. The named `ric_chatbot_data` volume preserves uploaded documents and the document index across container replacement. To update the image, pull the new version, remove the old container, and start the new version with the same `.env` and volume:
+
+```sh
+docker pull swkausha2002/nonrtric-doc-copilot:1.0.1
+docker rm -f ric-chatbot
+docker run -d \
+  --name ric-chatbot \
+  --restart unless-stopped \
+  -p 8080:8080 \
+  --env-file .env \
+  -v ric_chatbot_data:/app/data \
+  swkausha2002/nonrtric-doc-copilot:1.0.1
+```
 
 ## Build and publish the application image
 
@@ -85,13 +159,7 @@ make image-push
 make publish VERSION=0.0.2
 ```
 
-For a Compose deployment, share `docker-compose.yml` and `.env.example` with your friend. They copy `.env.example` to `.env` and run the Compose commands above. To release an update, bump `VERSION`, publish it, and have them pull and restart the app service.
-
-To run only the published app image without Compose, place the runtime `.env` on the deployment host and pull/run the published version:
-
-```sh
-make image-run-published VERSION=0.0.2
-```
+For a Compose deployment, share `docker-compose.yml` and `.env.example` with your friend. For an app-only deployment, share the published image name and tag and help them set the external service URLs in their runtime `.env`.
 
 Other targets include `make build`, `make run`, `make swagger`, `make image-pull`, `make container` (alias for `make image-run`), and `make clean`. Use a private Docker Hub repository if the application image should not be public.
 
