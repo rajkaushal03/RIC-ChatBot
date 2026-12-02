@@ -603,6 +603,75 @@ p {
   white-space: pre-wrap;
 }
 
+.message-bubble.has-code {
+  width: min(650px, calc(100vw - 120px));
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.terminal-block {
+  overflow: hidden;
+  border: 1px solid #263442;
+  border-radius: 10px;
+  background: #111b26;
+  color: #e6edf3;
+}
+
+.terminal-toolbar {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 11px;
+  border-bottom: 1px solid #263442;
+  background: #182431;
+}
+
+.terminal-label {
+  color: #aab8c5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.terminal-copy-button {
+  padding: 4px 8px;
+  border: 1px solid #3a4b5c;
+  border-radius: 5px;
+  background: #202e3b;
+  color: #d7e1e9;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+}
+
+.terminal-copy-button:hover {
+  border-color: #70869a;
+  background: #293a49;
+}
+
+.terminal-copy-button:focus-visible {
+  outline: 2px solid #81b9d8;
+  outline-offset: 2px;
+}
+
+.terminal-code {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+  padding: 13px 15px;
+  color: #dbe7ef;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
 .message-row.user .message-bubble {
   border-color: #dceaf2;
   border-radius: 12px 4px 12px 12px;

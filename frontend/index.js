@@ -129,7 +129,11 @@ function addMessage(role, text, meta = "", isError = false) {
   content.className = "message-content";
   const bubble = document.createElement("div");
   bubble.className = "message-bubble";
-  bubble.textContent = text;
+  if (role === "assistant" && !isError) {
+    renderAssistantMessage(bubble, text);
+  } else {
+    bubble.textContent = text;
+  }
   content.append(bubble);
   if (meta) {
     const metadata = document.createElement("div");
@@ -143,6 +147,86 @@ function addMessage(role, text, meta = "", isError = false) {
   elements.welcome.hidden = true;
   elements.conversation.scrollTop = elements.conversation.scrollHeight;
   return row;
+}
+
+function renderAssistantMessage(container, text) {
+  const codeBlockPattern = /```([^\n`]*)\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+  let hasCodeBlock = false;
+
+  while ((match = codeBlockPattern.exec(text)) !== null) {
+    hasCodeBlock = true;
+    container.append(document.createTextNode(text.slice(lastIndex, match.index)));
+
+    const language = match[1].trim().toLowerCase();
+    const code = match[2].replace(/\n$/, "");
+    const block = document.createElement("div");
+    block.className = "terminal-block";
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "terminal-toolbar";
+    const label = document.createElement("span");
+    label.className = "terminal-label";
+    label.textContent = ["bash", "sh", "shell"].includes(language)
+      ? "BASH"
+      : (language || "CODE").toUpperCase();
+
+    const copyButton = document.createElement("button");
+    copyButton.className = "terminal-copy-button";
+    copyButton.type = "button";
+    copyButton.textContent = "Copy";
+    copyButton.setAttribute("aria-label", "Copy code to clipboard");
+    copyButton.addEventListener("click", async () => {
+      if (await copyTextToClipboard(code)) {
+        copyButton.textContent = "Copied";
+        window.setTimeout(() => {
+          copyButton.textContent = "Copy";
+        }, 1600);
+      } else {
+        showToast("Could not copy code to clipboard.", "error");
+      }
+    });
+
+    const pre = document.createElement("pre");
+    pre.className = "terminal-code";
+    const codeElement = document.createElement("code");
+    codeElement.textContent = code;
+    pre.append(codeElement);
+    toolbar.append(label, copyButton);
+    block.append(toolbar, pre);
+    container.append(block);
+    lastIndex = codeBlockPattern.lastIndex;
+  }
+
+  container.append(document.createTextNode(text.slice(lastIndex)));
+  if (hasCodeBlock) container.classList.add("has-code");
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back for browsers that restrict clipboard access on non-HTTPS pages.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+  }
 }
 
 function addTypingIndicator() {
