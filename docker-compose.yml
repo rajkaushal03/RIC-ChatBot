@@ -4,63 +4,63 @@ services:
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
 
-  ollama-models:
+  ollama-chat-model:
     image: ollama/ollama:latest
-    restart: "no"
-    depends_on:
-      ollama:
-        condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
-    command: >-
-      ollama pull "$$OLLAMA_CHAT_MODEL" &&
-      ollama pull "$$OLLAMA_EMBED_MODEL"
+    restart: "on-failure:10"
+    entrypoint: ["ollama"]
+    command: ["pull", "qwen2.5:3b"]
     environment:
       OLLAMA_HOST: http://ollama:11434
-      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:3b}
-      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+    depends_on:
+      ollama:
+        condition: service_started
+
+  ollama-embed-model:
+    image: ollama/ollama:latest
+    restart: "on-failure:10"
+    entrypoint: ["ollama"]
+    command: ["pull", "nomic-embed-text"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama-chat-model:
+        condition: service_completed_successfully
 
   chromadb:
     image: chromadb/chroma:latest
     restart: unless-stopped
     volumes:
       - chroma_data:/chroma/chroma
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/heartbeat', timeout=2)",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 10s
 
   app:
-    image: ${DOCKERHUB_USERNAME:-swkausha2002}/${IMAGE_NAME:-nonrtric-doc-copilot}:${VERSION:-0.0.1}
+    image: swkausha2002/nonrtric-doc-copilot:1.0.0
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: qwen2.5:3b
+      OLLAMA_EMBED_MODEL: nomic-embed-text
       CHROMA_BASE_URL: http://chromadb:8000
+      CHROMA_TENANT: default_tenant
+      CHROMA_DATABASE: default_database
+      CHROMA_COLLECTION: ric_documentation
+      UPLOAD_DIRECTORY: ./data/uploads
+      DOCUMENT_INDEX_FILE: ./data/documents.json
+      MAX_UPLOAD_BYTES: "20971520"
+      CHUNK_SIZE: "1000"
+      CHUNK_OVERLAP: "150"
+      DEFAULT_MAX_SOURCES: "3"
+      MAX_SOURCES: "10"
+      REQUEST_TIMEOUT: 120s
     ports:
       - "8080:8080"
     volumes:
       - app_data:/app/data
     depends_on:
-      ollama-models:
+      ollama-embed-model:
         condition: service_completed_successfully
       chromadb:
-        condition: service_healthy
+        condition: service_started
 
 volumes:
   app_data:
