@@ -48,18 +48,19 @@ The API listens on `http://localhost:8080`; open that URL for the UI.
 
 Choose this option when Ollama and ChromaDB are not already running. Compose starts the published app image, Ollama, and ChromaDB on a private Docker network. The app connects to the Ollama and ChromaDB containers using the service names `ollama` and `chromadb`; no service IP addresses need to be configured. Compose also downloads the configured Ollama models before starting the app. First-time model downloads can take several minutes and require sufficient disk space.
 
-1. Copy the example configuration:
+1. docker compose down
 
-   ```sh
-   cp .env.example .env
-   ```
+   
 
 2. Check that `VERSION=1.0.0` in `.env` matches a version published to Docker Hub.
 3. Pull the images and start the services:
 
    ```sh
+   docker compose down
    docker compose pull
    docker compose up -d
+   docker compose logs -f ollama-chat-model ollama-embed-model app
+   docker compose exec ollama ollama list
    ```
 
 4. Wait for model downloads and check the app logs:
